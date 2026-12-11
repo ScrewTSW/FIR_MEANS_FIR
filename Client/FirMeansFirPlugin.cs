@@ -7,7 +7,7 @@ using SPT.Reflection.Patching;
 
 namespace FIR_MEANS_FIR.Client;
 
-[BepInPlugin("eu.thescrewcollab.firmeansifir.client", "FIR_MEANS_FIR Client", "1.2.1")]
+[BepInPlugin("eu.thescrewcollab.firmeansifir.client", "FIR_MEANS_FIR Client", "1.3.0")]
 public class FirMeansFirPlugin : BaseUnityPlugin
 {
     private void Awake()
