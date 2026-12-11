@@ -10,5 +10,9 @@
   "KeepFirInProtectedSlots": true,
 
   // Mark all bot-generated items as Found in Raid
-  "BotItemsAreFir": true
+  "BotItemsAreFir": true,
+
+  // Re-mark everything carried out of a raid as Found in Raid on extract.
+  // Fixes PMC-corpse loot coming back non-FIR in the client-built post-raid profile
+  "LootedItemsAreFir": true
 }

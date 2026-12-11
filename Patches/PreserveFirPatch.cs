@@ -21,6 +21,14 @@ public class SnapshotFirOnRaidStartPatch : AbstractPatch
 
     internal static readonly ConcurrentDictionary<string, HashSet<string>> FirSnapshots = new();
 
+    /// <summary>
+    ///     Every item id present in the player's PMC inventory at raid start,
+    ///     FIR or not. RaidLootFirPatch uses this to leave player-brought items
+    ///     alone -- re-marking those as FIR would let a non-FIR purchase be
+    ///     extracted and sold as found-in-raid.
+    /// </summary>
+    internal static readonly ConcurrentDictionary<string, HashSet<string>> BroughtItemSnapshots = new();
+
     public SnapshotFirOnRaidStartPatch(ISptLogger<SnapshotFirOnRaidStartPatch> logger, ProfileHelper profileHelper)
     {
         _logger = logger;
@@ -46,8 +54,14 @@ public class SnapshotFirOnRaidStartPatch : AbstractPatch
             .Select(i => i.Id!.ToString()!)
             .ToHashSet();
 
+        var broughtItemIds = pmcData.Inventory.Items
+            .Where(i => i.Id != null)
+            .Select(i => i.Id!.ToString()!)
+            .ToHashSet();
+
         FirSnapshots[sessionId.ToString()!] = firItemIds;
-        _logger.Info($"FIR_MEANS_FIR: Snapshotted {firItemIds.Count} FIR items for session {sessionId}");
+        BroughtItemSnapshots[sessionId.ToString()!] = broughtItemIds;
+        _logger.Info($"FIR_MEANS_FIR: Snapshotted {firItemIds.Count} FIR / {broughtItemIds.Count} brought items for session {sessionId}");
     }
 
     [PatchPostfix]
@@ -104,6 +118,9 @@ public class RestoreFirOnRaidEndPatch : AbstractPatch
         if (!SnapshotFirOnRaidStartPatch.FirSnapshots.TryRemove(sessionId.ToString()!, out var firItemIds))
             // TryRemove so snapshot is cleaned up after raid end
             return;
+
+        // Clean up the brought-item snapshot alongside the FIR one
+        SnapshotFirOnRaidStartPatch.BroughtItemSnapshots.TryRemove(sessionId.ToString()!, out _);
 
         var pmcData = fullServerProfile.CharacterData?.PmcData;
         if (pmcData?.Inventory?.Items == null) return;
